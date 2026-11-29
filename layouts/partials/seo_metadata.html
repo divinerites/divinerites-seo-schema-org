@@ -16,9 +16,12 @@
     {{- $partialPath := printf "partials/%s" $partial -}}
     {{- if templates.Exists $partialPath -}}
       {{- $entity := partial $partial $context -}}
-      {{- with $entity -}}
-        {{- $entities = $entities | append . -}}
-        {{- with index . "@id" }}{{ $mainEntities = $mainEntities | append (dict "@id" .) }}{{ end -}}
+      {{- /* v3.1.0 : un partial peut retourner une liste d'entités (ex. Event). */ -}}
+      {{- range (cond (reflect.IsSlice $entity) $entity (slice $entity)) -}}
+        {{- with . -}}
+          {{- $entities = $entities | append . -}}
+          {{- with index . "@id" }}{{ $mainEntities = $mainEntities | append (dict "@id" .) }}{{ end -}}
+        {{- end -}}
       {{- end -}}
     {{- else -}}
       {{- warnf "seo-schema-org: aucun partial trouvé pour typeseo %q (attendu: layouts/partials/%s) sur %s" $type $partial $context.Permalink -}}
@@ -34,7 +37,7 @@
 
 {{- $graph := slice $website -}}
 {{- range $entities }}{{ $graph = $graph | append . }}{{ end -}}
-{{- with $person }}{{ $graph = $graph | append . }}{{ end -}}
+{{- range (cond (reflect.IsSlice $person) $person (slice $person)) }}{{ with . }}{{ $graph = $graph | append . }}{{ end }}{{ end -}}
 
 {{- $breadcrumbEnabled := false -}}
 {{- with site.Params.seo_schema }}{{ $breadcrumbEnabled = .breadcrumb | default false }}{{ end -}}

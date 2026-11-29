@@ -3,6 +3,7 @@
   "context" .
   "seo" $seo
   "type" "LocalBusiness"
-  "id" (printf "%s#business" site.Home.Permalink)
+  "id" (printf "%s#business" (partial "seo_entity_base.html" .))
   "url" site.Home.Permalink
+  "orgFields" true
 ) -}}

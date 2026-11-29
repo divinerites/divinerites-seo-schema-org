@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { assertMultilingual } from './assert-schema-multilingual.mjs';
 
 const publicDir = process.argv[2];
 const cases = [
@@ -51,3 +52,6 @@ for (const testCase of cases) {
 }
 
 console.log('Schema.org graph tests passed');
+
+// v3.1.0 : second argument = build de testdata-multilingual (fr + de).
+if (process.argv[3]) assertMultilingual(process.argv[3]);

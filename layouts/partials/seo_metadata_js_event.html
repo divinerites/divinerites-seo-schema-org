@@ -1,0 +1,59 @@
+{{- /*
+  typeseo "event" (v3.1.0) : un Event par élément de la liste mappée par seo_json.events
+  (front matter de la page ou data.*). Liste vide ou absente : aucun Event.
+  Clés d'un élément (noms schema.org) : name, startDate (requis Google), location (requis : name + address
+  {street, locality, region, postalCode, country}), endDate, eventStatus, eventAttendanceMode, description,
+  image, url, organizer ("#ancre" ou URL ; défaut seo_json.eventOrganizer), performer {name, type},
+  offers {price, priceCurrency, url, availability, validFrom}, id (ancre ; défaut event-<n>).
+  Retourne une liste d'entités.
+*/ -}}
+{{- $list := partial "seo_normalize_slice.html" (partial "seo_find_param.html" (dict "context" . "var" "events")) -}}
+{{- $defaultOrganizer := partial "seo_find_param.html" (dict "context" . "var" "eventOrganizer") -}}
+{{- $events := slice -}}
+{{- range $i, $e := $list -}}
+  {{- if and $e.name $e.startDate -}}
+    {{- $event := dict
+      "@type" "Event"
+      "@id" (printf "%s#%s" $.Permalink ($e.id | default (printf "event-%d" (add $i 1))))
+      "name" $e.name
+      "startDate" (printf "%v" $e.startDate)
+    -}}
+    {{- with $e.endDate }}{{ $event = merge $event (dict "endDate" (printf "%v" .)) }}{{ end -}}
+    {{- range $prop := slice "eventStatus" "eventAttendanceMode" -}}
+      {{- with index $e $prop -}}
+        {{- $v := printf "%v" . -}}
+        {{- $event = merge $event (dict $prop (cond (hasPrefix $v "http") $v (printf "https://schema.org/%s" $v))) -}}
+      {{- end -}}
+    {{- end -}}
+    {{- with $e.description }}{{ $event = merge $event (dict "description" .) }}{{ end -}}
+    {{- with $e.url }}{{ $event = merge $event (dict "url" (absURL .)) }}{{ end -}}
+    {{- with $e.image -}}
+      {{- with partial "seo_image_object.html" (dict "context" $ "images" .) }}{{ $event = merge $event (dict "image" .) }}{{ end -}}
+    {{- end -}}
+    {{- with $e.location -}}
+      {{- $place := dict "@type" "Place" -}}
+      {{- with .name }}{{ $place = merge $place (dict "name" .) }}{{ end -}}
+      {{- with .url }}{{ $place = merge $place (dict "url" .) }}{{ end -}}
+      {{- with .address }}{{ with partial "seo_postal_address.html" . }}{{ $place = merge $place (dict "address" .) }}{{ end }}{{ end -}}
+      {{- $event = merge $event (dict "location" $place) -}}
+    {{- end -}}
+    {{- with partial "seo_ref.html" ($e.organizer | default $defaultOrganizer) }}{{ $event = merge $event (dict "organizer" .) }}{{ end -}}
+    {{- with $e.performer }}{{ $event = merge $event (dict "performer" (dict "@type" (.type | default "PerformingGroup") "name" .name)) }}{{ end -}}
+    {{- with $e.offers -}}
+      {{- $offer := dict "@type" "Offer" -}}
+      {{- with .price }}{{ $offer = merge $offer (dict "price" (printf "%v" .)) }}{{ end -}}
+      {{- with .priceCurrency }}{{ $offer = merge $offer (dict "priceCurrency" .) }}{{ end -}}
+      {{- with .url }}{{ $offer = merge $offer (dict "url" (absURL .)) }}{{ end -}}
+      {{- with .availability -}}
+        {{- $v := printf "%v" . -}}
+        {{- $offer = merge $offer (dict "availability" (cond (hasPrefix $v "http") $v (printf "https://schema.org/%s" $v))) -}}
+      {{- end -}}
+      {{- with .validFrom }}{{ $offer = merge $offer (dict "validFrom" (printf "%v" .)) }}{{ end -}}
+      {{- $event = merge $event (dict "offers" $offer) -}}
+    {{- end -}}
+    {{- $events = $events | append $event -}}
+  {{- else if $e -}}
+    {{- warnf "seo-schema-org: Event ignoré sur %s (name et startDate sont requis)" $.Permalink -}}
+  {{- end -}}
+{{- end -}}
+{{- return $events -}}

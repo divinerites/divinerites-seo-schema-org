@@ -10,6 +10,32 @@ This library keeps a generic mapping layer between:
 
 ## Changelog
 
+### v3.1.0 - 29 novembre 2026
+
+Tested with Hugo 0.170.1 (`bash tests/test.sh`). All additions are opt-in: with the
+3.0.x configuration, the JSON-LD output is byte-identical (only nested-page breadcrumbs change).
+
+- New `typeseo` values: `organization` (type set by `organizationType`, e.g. `["Organization", "LocalBusiness"]`),
+  `foodestablishment` (own `food*` mappings, address optional), `event` (one `Event` per item of a list,
+  nothing when the list is empty) and `faqpage` (`{question, answer}` list)
+- Organization fields, all optional and mapped: `legalName`, `alternateName`, `identifier` + `identifierPropertyID`
+  (emitted as `PropertyValue`), `vatID`, `taxID`, `foundingDate`, `areaServed` (+ `areaServedType`), `contactPoint`
+  (`contactTelephone`, `contactType`, `contactUrl`, `contactLanguage`), `parentOrganization` / `subOrganization` /
+  `department` (`"#anchor"` or URL), `hasMap`, `slogan`, `founder` from `persons` (`foundersFromPersons`)
+- Generic `sameAs` mapping (any URL list), merged with the historical facebook/twitter/youtube links, without duplicates
+- `BreadcrumbList` built from `.Ancestors`: one item per level; home label from `params.home`, then the i18n key
+  `breadcrumb_home` (en, fr, de, it provided), then the site title
+- `params.seo_schema.entity_id_base = true` (or a language code): business entities keep the same `@id` in every language
+- `inLanguage` uses the BCP 47 locale (`languages.<lang>.locale`, e.g. `fr-CH`) and falls back to the language code
+- Several persons: `persons` mapping (list of `{givenName, familyName, name, jobTitle, image, sameAs}`), with
+  `@id` `#person`, `#person-2`…; the 3.0.x `personName` fields still work
+- `params.seo_schema.image_object = true`: images become `ImageObject` with `width` / `height`; page resources are looked up first
+- Warning when the logo is an SVG (Google expects a raster logo)
+- No `email` is emitted unless the `email` mapping is set
+- `legacy/` partials are kept in 3.1.0 and will be removed in v4
+- New fixture `testdata-multilingual/` (fr-CH + de-CH) with its assertions in `tests/assert-schema-multilingual.mjs`,
+  called by `tests/assert-schema.mjs` (native Node, no dependency)
+
 ### v3.0.2 - 10 septembre 2026
 
 - Keep business entity names and descriptions stable across pages, with optional `businessName` and `businessDescription` mappings
@@ -200,6 +226,10 @@ typeseo = ["localbusiness", "restaurant"]
 | `restaurant` | `Restaurant` | Restaurant or food service page |
 | `vacationrental` | `VacationRental` | Chalet, lodge, rental unit, room rental page |
 | `eventvenue` | `EventVenue` | Weddings, seminars, private events, receptions |
+| `organization` | `Organization` (or `organizationType`) | Company identity, `@id` `#organization` |
+| `foodestablishment` | `FoodEstablishment` | Food truck, stand, catering, `@id` `#foodestablishment` |
+| `event` | `Event` (list) | Dated public events listed in front matter or data |
+| `faqpage` | `FAQPage` | Page with a visible FAQ |
 | `web` | `WebPage` | Base schema generated on all pages |
 
 `WebSite` and `WebPage` are always generated. The `web` value is accepted for
@@ -224,6 +254,11 @@ must also apply to every page that does not define its own value.
 | `seo_metadata_js_restaurant.html` | `Restaurant` schema |
 | `seo_metadata_js_vacationrental.html` | `VacationRental` schema |
 | `seo_metadata_js_eventvenue.html` | `EventVenue` schema |
+| `seo_metadata_js_organization.html` / `seo_metadata_js_foodestablishment.html` | `Organization` and `FoodEstablishment` (v3.1.0) |
+| `seo_metadata_js_event.html` / `seo_metadata_js_faqpage.html` | `Event` list and `FAQPage` (v3.1.0) |
+| `seo_common_vars_org.html` | Optional organization fields, cached per language (v3.1.0) |
+| `seo_entity_base.html` / `seo_ref.html` | `@id` base of business entities and `"#anchor"` references (v3.1.0) |
+| `seo_language.html` / `seo_image_object.html` / `seo_postal_address.html` | BCP 47 language, `ImageObject`, `PostalAddress` helpers (v3.1.0) |
 | `seo_metadata_title.html` / `seo_metadata_description.html` | Resolve SEO title and description with fallback logic |
 
 ## Add a new schema.org type
@@ -268,9 +303,75 @@ If `typeseo = ["mytype"]` is declared but `seo_metadata_js_mytype.html` does not
 
 ## Multilingual notes
 
+Since v3.1.0, `inLanguage` uses the language `locale` (BCP 47) and `entity_id_base` keeps business `@id` values identical across languages. The breadcrumb home label is translated with the `breadcrumb_home` i18n key.
+
 `seo_common_vars_site.html` uses `partialCached` with language isolation. This means multilingual sites can define different address, phone or opening hours values per language without cache collisions.
 
 ## Notes for the new types
+
+### v3.1.0 mapping examples
+
+```toml
+[params]
+  typeseo = ["organization"]
+
+  [params.seo_schema]
+    breadcrumb = true
+    inherit_site_types = true
+    entity_id_base = true   # same @id for the company in every language
+    image_object = true     # ImageObject with width / height
+
+  [params.seo_json]
+    organizationType = "org.types"           # ["Organization", "LocalBusiness"]
+    legalName = "org.legalName"
+    identifier = "org.uid"                    # e.g. the Swiss UID
+    identifierPropertyID = "org.uidProperty"  # "UID"
+    vatID = "org.vat"
+    sameAs = "org.sameAs"                     # list of profile / registry URLs
+    areaServed = "org.area"
+    persons = "org.persons"                   # [{ givenName, familyName, jobTitle }, …]
+    foundersFromPersons = "org.foundersFromPersons"
+    # FoodEstablishment: no address unless foodAddress* is mapped
+    foodName = "truck.name"
+    foodAreaServed = "truck.area"
+    foodServesCuisine = "truck.cuisine"
+    foodParentOrganization = "truck.parent"   # "#organization"
+    # Event and FAQPage read lists from the page front matter (or data.*)
+    events = "events"
+    eventOrganizer = "org.ref"                # "#organization"
+    faq = "faq"
+```
+
+Front matter of a page with events (an empty or missing list emits no `Event`):
+
+```toml
+typeseo = ["organization", "event"]
+[[events]]
+  name = "…"
+  startDate = "2027-07-03T18:00:00+02:00"
+  eventStatus = "EventScheduled"
+  eventAttendanceMode = "OfflineEventAttendanceMode"
+  [events.location]
+    name = "…"
+    [events.location.address]
+      locality = "…"
+      country = "CH"
+```
+
+Front matter of a page with a visible FAQ:
+
+```toml
+typeseo = ["organization", "faqpage"]
+[[faq]]
+  question = "…"
+  answer = "…"
+```
+
+FAQ note: Google removed FAQ rich results on 7 May 2026, and the Rich Results Test no longer
+checks this type since June 2026 (validate it on validator.schema.org). `FAQPage` stays valid
+schema.org and is still read by Bing and AI answer engines; only mark up a FAQ that is visible on the page.
+
+Full example: `testdata-multilingual/config.toml`.
 
 ### Restaurant
 

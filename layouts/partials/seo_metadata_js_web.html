@@ -6,7 +6,7 @@
   "url" $context.Permalink
   "name" $context.Title
   "description" (partial "seo_metadata_description" $context)
-  "inLanguage" $context.Language.Lang
+  "inLanguage" (partial "seo_language.html" $context)
   "isPartOf" (dict "@id" (printf "%s#website" site.Home.Permalink))
 -}}
 {{- with .publisherID }}{{ $webpage = merge $webpage (dict "publisher" (dict "@id" .)) }}{{ end -}}
@@ -17,8 +17,10 @@
     {{- $webpage = merge $webpage (dict "mainEntity" .) -}}
   {{- end -}}
 {{- end -}}
-{{- $imageURL := partial "seo_primary_image.html" (dict "context" $context "images" $seo.image) -}}
-{{- with $imageURL }}{{ $webpage = merge $webpage (dict "primaryImageOfPage" (dict "@type" "ImageObject" "url" .)) }}{{ end -}}
+{{- $imageURL := partial "seo_image_object.html" (dict "context" $context "images" $seo.image) -}}
+{{- with $imageURL -}}
+  {{- if reflect.IsMap . }}{{ $webpage = merge $webpage (dict "primaryImageOfPage" .) }}{{ else }}{{ $webpage = merge $webpage (dict "primaryImageOfPage" (dict "@type" "ImageObject" "url" .)) }}{{ end -}}
+{{- end -}}
 {{- $published := $context.PublishDate -}}
 {{- if $published.IsZero }}{{ $published = $context.Date }}{{ end -}}
 {{- if not $published.IsZero }}{{ $webpage = merge $webpage (dict "datePublished" ($published.Format "2006-01-02T15:04:05Z07:00")) }}{{ end -}}

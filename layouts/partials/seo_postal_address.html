@@ -1,0 +1,7 @@
+{{- /* PostalAddress à partir d'un dict (street, locality, region, postalCode, country). "" si tout est vide. */ -}}
+{{- $a := dict "@type" "PostalAddress" -}}
+{{- $any := false -}}
+{{- range $k, $prop := dict "street" "streetAddress" "locality" "addressLocality" "region" "addressRegion" "postalCode" "postalCode" "country" "addressCountry" -}}
+  {{- with index $ $k }}{{ $a = merge $a (dict $prop (printf "%v" .)) }}{{ $any = true }}{{ end -}}
+{{- end -}}
+{{- return (cond $any $a "") -}}

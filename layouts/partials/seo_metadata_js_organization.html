@@ -1,0 +1,17 @@
+{{- /*
+  typeseo "organization" (v3.1.0) : Organization, @id <base>#organization.
+  Type configurable par seo_json.organizationType (chaîne ou liste, ex. ["Organization", "LocalBusiness"]).
+  Reprend les champs communs (nom, adresse, téléphone, logo, sameAs…) et les champs d'organisation
+  (legalName, alternateName, identifier, vatID, foundingDate, founder, areaServed, contactPoint…).
+*/ -}}
+{{- $seo := partial "seo_common_vars.html" . -}}
+{{- $type := partial "seo_find_param.html" (dict "context" . "var" "organizationType") | default "Organization" -}}
+{{- $base := partial "seo_entity_base.html" . -}}
+{{- return partial "seo_business_entity.html" (dict
+  "context" .
+  "seo" $seo
+  "type" $type
+  "id" (printf "%s#organization" $base)
+  "url" $base
+  "orgFields" true
+) -}}

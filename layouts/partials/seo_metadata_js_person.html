@@ -1,5 +1,32 @@
+{{- /*
+  Person(s) liée(s) à l'entité principale.
+  3.0.x : une Person depuis personName / personGivenName / personFamilyName (@id #person).
+  v3.1.0 : seo_json.persons = liste de dicts (name ou givenName/familyName, jobTitle, image, sameAs) ;
+  la première garde @id #person, les suivantes #person-2, #person-3… Retourne alors une liste.
+*/ -}}
 {{- $context := .context -}}
 {{- $seo := partial "seo_common_vars.html" $context -}}
+{{- $base := partial "seo_entity_base.html" $context -}}
+{{- $list := partial "seo_normalize_slice.html" $seo.persons -}}
+{{- if gt (len $list) 0 -}}
+  {{- $persons := slice -}}
+  {{- range $i, $p := $list -}}
+    {{- $name := $p.name | default (delimit (partial "seo_normalize_slice.html" (slice $p.givenName $p.familyName)) " ") -}}
+    {{- $person := dict
+      "@type" "Person"
+      "@id" (printf "%s#person%s" $base (cond (eq $i 0) "" (printf "-%d" (add $i 1))))
+      "name" $name
+    -}}
+    {{- range $prop := slice "givenName" "familyName" "jobTitle" -}}
+      {{- with index $p $prop }}{{ $person = merge $person (dict $prop .) }}{{ end -}}
+    {{- end -}}
+    {{- with $p.sameAs }}{{ $person = merge $person (dict "sameAs" (partial "seo_normalize_slice.html" .)) }}{{ end -}}
+    {{- with $p.image }}{{ with resources.Get . }}{{ $person = merge $person (dict "image" .Permalink) }}{{ end }}{{ end -}}
+    {{- with $.businessID }}{{ $person = merge $person (dict "worksFor" (dict "@id" .)) }}{{ end -}}
+    {{- $persons = $persons | append $person -}}
+  {{- end -}}
+  {{- return $persons -}}
+{{- end -}}
 {{- $person := false -}}
 {{- $personName := $seo.personName -}}
 {{- if and (not $personName) (or $seo.personGivenName $seo.personFamilyName) -}}
@@ -8,7 +35,7 @@
 {{- with $personName -}}
   {{- $person = dict
     "@type" "Person"
-    "@id" (printf "%s#person" site.Home.Permalink)
+    "@id" (printf "%s#person" $base)
     "name" .
   -}}
   {{- with $seo.personGivenName }}{{ $person = merge $person (dict "givenName" .) }}{{ end -}}

@@ -1,0 +1,25 @@
+{{- /*
+  Image d'une entité (v3.1.0). Entrée : dict context, images.
+  Sans params.seo_schema.image_object : URL (comportement 3.0.x, via seo_primary_image.html).
+  Avec image_object = true : ImageObject avec width/height si l'image est matricielle,
+  cherchée d'abord dans les ressources de la page, puis dans assets.
+*/ -}}
+{{- $useObject := false -}}
+{{- with site.Params.seo_schema }}{{ $useObject = .image_object | default false }}{{ end -}}
+{{- $out := "" -}}
+{{- if not $useObject -}}
+  {{- $out = partial "seo_primary_image.html" . -}}
+{{- else -}}
+  {{- range $path := first 1 (partial "seo_normalize_slice.html" .images) -}}
+    {{- $res := false -}}
+    {{- with $.context }}{{ with .Resources.Get $path }}{{ $res = . }}{{ end }}{{ end -}}
+    {{- if not $res }}{{ with resources.Get $path }}{{ $res = . | fingerprint "md5" }}{{ end }}{{ end -}}
+    {{- with $res -}}
+      {{- $out = dict "@type" "ImageObject" "url" .Permalink -}}
+      {{- if and (eq .MediaType.MainType "image") (ne .MediaType.SubType "svg") -}}
+        {{- $out = merge $out (dict "width" .Width "height" .Height) -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $out -}}

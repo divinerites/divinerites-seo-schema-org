@@ -1,0 +1,14 @@
+{{- /*
+  v3.1.0 : champs d'organisation, mis en cache par langue. Tous optionnels, mappés par params.seo_json.
+  email est disponible mais n'est émis que s'il est mappé et non vide.
+*/ -}}
+{{- $context := . -}}
+{{- $out := dict -}}
+{{- range $var := slice
+  "legalName" "alternateName" "identifier" "identifierPropertyID" "vatID" "taxID" "foundingDate"
+  "areaServed" "areaServedType" "contactTelephone" "contactType" "contactUrl" "contactLanguage"
+  "parentOrganization" "subOrganization" "department" "hasMap" "email" "slogan" "foundersFromPersons"
+-}}
+  {{- with partial "seo_find_param.html" (dict "context" $context "var" $var) }}{{ $out = merge $out (dict $var .) }}{{ end -}}
+{{- end -}}
+{{- return $out -}}

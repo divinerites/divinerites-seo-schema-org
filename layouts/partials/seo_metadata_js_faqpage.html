@@ -1,0 +1,28 @@
+{{- /*
+  typeseo "faqpage" (v3.1.0) : FAQPage depuis la liste mappée par seo_json.faq
+  (front matter de la page, ex. faq = "faq", ou data.*). Éléments : {question, answer}.
+  Liste vide : rien n'est émis. N'utiliser que si la FAQ est visible sur la page.
+  Note : Google a supprimé le résultat enrichi FAQ le 7 mai 2026 ; le type reste valide
+  et lu par Bing et les moteurs IA.
+*/ -}}
+{{- $list := partial "seo_normalize_slice.html" (partial "seo_find_param.html" (dict "context" . "var" "faq")) -}}
+{{- $questions := slice -}}
+{{- range $list -}}
+  {{- if and .question .answer -}}
+    {{- $questions = $questions | append (dict
+      "@type" "Question"
+      "name" .question
+      "acceptedAnswer" (dict "@type" "Answer" "text" .answer)
+    ) -}}
+  {{- end -}}
+{{- end -}}
+{{- $entity := false -}}
+{{- with $questions -}}
+  {{- $entity = dict
+    "@type" "FAQPage"
+    "@id" (printf "%s#faq" $.Permalink)
+    "inLanguage" (partial "seo_language.html" $)
+    "mainEntity" .
+  -}}
+{{- end -}}
+{{- return $entity -}}

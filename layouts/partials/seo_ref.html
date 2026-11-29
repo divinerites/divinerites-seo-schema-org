@@ -1,0 +1,13 @@
+{{- /*
+  Transforme une valeur de mapping en référence {"@id": …} (v3.1.0).
+  "#ancre" → <base des entités> + ancre ; URL absolue → telle quelle. Vide → "".
+*/ -}}
+{{- $v := "" -}}
+{{- with . }}{{ $v = printf "%v" . }}{{ end -}}
+{{- $ref := "" -}}
+{{- if hasPrefix $v "#" -}}
+  {{- $ref = dict "@id" (printf "%s%s" (partial "seo_entity_base.html" .) $v) -}}
+{{- else if $v -}}
+  {{- $ref = dict "@id" $v -}}
+{{- end -}}
+{{- return $ref -}}

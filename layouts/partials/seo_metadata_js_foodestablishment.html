@@ -1,0 +1,31 @@
+{{- /*
+  typeseo "foodestablishment" (v3.1.0) : FoodEstablishment (food truck, stand, traiteur…).
+  Mappings propres (préfixe food*), pour ne pas hériter de l'adresse de l'entreprise :
+  foodName, foodDescription, foodUrl, foodImage, foodTelephone, foodAddress, foodAddressVille, foodAddressCP,
+  foodAddressRegion, foodAddressPays, foodAreaServed, foodServesCuisine, foodPriceRange,
+  foodParentOrganization ("#organization" ou URL), foodId (ancre, défaut "#foodestablishment").
+  L'adresse est facultative : rien n'est émis si elle n'est pas mappée.
+*/ -}}
+{{- $f := dict -}}
+{{- range $var := slice "foodName" "foodDescription" "foodUrl" "foodImage" "foodTelephone" "foodAddress" "foodAddressVille" "foodAddressCP" "foodAddressRegion" "foodAddressPays" "foodAreaServed" "foodServesCuisine" "foodPriceRange" "foodParentOrganization" "foodId" -}}
+  {{- with partial "seo_find_param.html" (dict "context" $ "var" $var) }}{{ $f = merge $f (dict $var .) }}{{ end -}}
+{{- end -}}
+{{- $entity := dict
+  "@type" "FoodEstablishment"
+  "@id" (printf "%s%s" (partial "seo_entity_base.html" .) ($f.foodId | default "#foodestablishment"))
+  "name" ($f.foodName | default site.Title)
+  "url" (cond (isset $f "foodUrl") (absURL (printf "%v" $f.foodUrl)) .Permalink)
+-}}
+{{- with $f.foodDescription }}{{ $entity = merge $entity (dict "description" .) }}{{ end -}}
+{{- with $f.foodTelephone }}{{ $entity = merge $entity (dict "telephone" .) }}{{ end -}}
+{{- with $f.foodImage -}}
+  {{- with partial "seo_image_object.html" (dict "context" $ "images" .) }}{{ $entity = merge $entity (dict "image" .) }}{{ end -}}
+{{- end -}}
+{{- with partial "seo_postal_address.html" (dict "street" $f.foodAddress "locality" $f.foodAddressVille "postalCode" $f.foodAddressCP "region" $f.foodAddressRegion "country" $f.foodAddressPays) -}}
+  {{- $entity = merge $entity (dict "address" .) -}}
+{{- end -}}
+{{- with $f.foodAreaServed }}{{ $entity = merge $entity (dict "areaServed" .) }}{{ end -}}
+{{- with $f.foodServesCuisine }}{{ $entity = merge $entity (dict "servesCuisine" .) }}{{ end -}}
+{{- with $f.foodPriceRange }}{{ $entity = merge $entity (dict "priceRange" .) }}{{ end -}}
+{{- with partial "seo_ref.html" $f.foodParentOrganization }}{{ $entity = merge $entity (dict "parentOrganization" .) }}{{ end -}}
+{{- return $entity -}}

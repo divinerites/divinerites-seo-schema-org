@@ -1,8 +1,19 @@
+{{- /*
+  BreadcrumbList construit depuis .Ancestors (v3.1.0) : un élément par niveau, accueil compris.
+  Libellé de l'accueil : params.home, sinon i18n "breadcrumb_home", sinon le titre du site.
+  Libellé d'une page : breadcrumbTitle, sinon LinkTitle.
+*/ -}}
+{{- $homeLabel := site.Params.home | default (i18n "breadcrumb_home") | default site.Title -}}
+{{- $chain := slice -}}
+{{- range .Ancestors.Reverse }}{{ $chain = $chain | append . }}{{ end -}}
+{{- $chain = $chain | append . -}}
+{{- $items := slice -}}
+{{- range $i, $p := $chain -}}
+  {{- $name := cond $p.IsHome $homeLabel ($p.Params.breadcrumbTitle | default $p.LinkTitle) -}}
+  {{- $items = $items | append (dict "@type" "ListItem" "position" (add $i 1) "name" $name "item" $p.Permalink) -}}
+{{- end -}}
 {{- return dict
   "@type" "BreadcrumbList"
   "@id" (printf "%s#breadcrumb" .Permalink)
-  "itemListElement" (slice
-    (dict "@type" "ListItem" "position" 1 "name" (site.Params.home | default "Home") "item" site.Home.Permalink)
-    (dict "@type" "ListItem" "position" 2 "name" (.Params.breadcrumbTitle | default .LinkTitle) "item" .Permalink)
-  )
+  "itemListElement" $items
 -}}

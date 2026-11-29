@@ -1,0 +1,20 @@
+{{- /*
+  Base des @id des entités métier (v3.1.0).
+  Par défaut : accueil de la langue courante (comportement 3.0.x).
+  params.seo_schema.entity_id_base = true : accueil de la première langue (plus petit weight),
+  pour qu'une même entreprise garde le même @id dans toutes les langues.
+  entity_id_base = "fr" : accueil de cette langue précise.
+  (Pas de hugo.Sites / site.Sites : compatible min_version 0.112, sans WARN de dépréciation.)
+*/ -}}
+{{- $base := site.Home.Permalink -}}
+{{- with site.Params.seo_schema -}}
+  {{- with .entity_id_base -}}
+    {{- $want := cond (eq (printf "%T" .) "string") . "" -}}
+    {{- $found := "" -}}
+    {{- range site.Home.AllTranslations -}}
+      {{- if and (not $found) (or (not $want) (eq .Language.Lang $want)) }}{{ $found = .Permalink }}{{ end -}}
+    {{- end -}}
+    {{- with $found }}{{ $base = . }}{{ end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $base -}}

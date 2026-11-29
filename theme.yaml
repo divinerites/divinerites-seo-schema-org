@@ -5,12 +5,14 @@ license: GPLv3
 licenselink: https://www.gnu.org/licenses/gpl-3.0.html
 description: Manage easily seo structured data
 homepage: https://github.com/divinerites/divinerites-seo-schema-org
-version: 3.0.2
+version: 3.1.0
 tags:
 - component
 - seo
 - schema.org
 features:
+- Version 3.1.0 - 29 novembre 2026 - Organization, FoodEstablishment, Event, FAQPage, sameAs libres, multilingue (testé avec Hugo 0.170.1)
+- Partials legacy/ conservés en 3.1.0, retrait prévu en v4
 - Version 3.0.2 - 10 septembre 2026 - Identité métier stable et libellés de page distincts
 - Version 3.0.1 - 10 septembre 2026 - Chemin de module Go compatible avec la version majeure v3
 - Version 3.0.0 - 10 septembre 2026 - Graphe JSON-LD unifié

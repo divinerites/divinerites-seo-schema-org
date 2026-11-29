@@ -1,0 +1,87 @@
+# Fixture v3.1.0 : site bilingue fr + de, nouveaux types (Organization, FoodEstablishment, Event, FAQPage),
+# @id stables entre langues, inLanguage BCP 47, fil d'Ariane imbriqué. Données fictives (example.org).
+baseURL = "https://example.org/"
+title = "Example Sàrl"
+defaultContentLanguage = "fr"
+defaultContentLanguageInSubdir = false
+disableKinds = ["taxonomy", "term", "RSS", "sitemap", "robotsTXT"]
+
+[languages.fr]
+  locale = "fr-CH"
+  weight = 1
+  contentDir = "content/fr"
+[languages.de]
+  locale = "de-CH"
+  weight = 2
+  contentDir = "content/de"
+
+[params]
+  typeseo = ["organization"]
+  description = "Description stable de l'entreprise d'exemple"
+
+  [params.seo_schema]
+    breadcrumb = true
+    inherit_site_types = true
+    entity_id_base = true
+    image_object = true
+
+  [params.seo_json]
+    organizationType = "org.types"
+    businessName = "org.name"
+    businessDescription = "org.description"
+    logo = "org.logo"
+    legalName = "org.legalName"
+    alternateName = "org.alternateName"
+    identifier = "org.uid"
+    identifierPropertyID = "org.uidProperty"
+    vatID = "org.vat"
+    sameAs = "org.sameAs"
+    areaServed = "org.area"
+    areaServedType = "org.areaType"
+    contactTelephone = "org.phone"
+    contactUrl = "org.contactUrl"
+    officePhone = "org.phone"
+    officeAddress = "org.street"
+    officeAddressCP = "org.postalCode"
+    officeAddressVille = "org.city"
+    officeAddressPays = "org.country"
+    persons = "org.persons"
+    foundersFromPersons = "org.foundersFromPersons"
+    foodName = "truck.name"
+    foodAreaServed = "truck.area"
+    foodServesCuisine = "truck.cuisine"
+    foodParentOrganization = "truck.parent"
+    faq = "faq"
+    events = "events"
+    eventOrganizer = "org.ref"
+
+  [params.org]
+    types = ["Organization", "LocalBusiness"]
+    name = "Example"
+    description = "Description stable de l entreprise"
+    legalName = "Example Sàrl"
+    alternateName = "Example by A & B"
+    uid = "CHE-000.000.000"
+    uidProperty = "UID"
+    vat = "CHE-000.000.000 TVA"
+    logo = "images/logo.png"
+    sameAs = ["https://www.instagram.com/example", "https://www.example.org/registre"]
+    area = "Valais"
+    areaType = "AdministrativeArea"
+    phone = "+41000000000"
+    contactUrl = "/contact/"
+    street = "Rue d'exemple 1"
+    postalCode = "3960"
+    city = "Sierre"
+    country = "CH"
+    foundersFromPersons = true
+    ref = "#organization"
+    persons = [
+      { givenName = "Alice", familyName = "Exemple", jobTitle = "Fondatrice" },
+      { givenName = "Bruno", familyName = "Exemple", jobTitle = "Fondateur" },
+    ]
+  [params.truck]
+    name = "Example Food Truck"
+    area = "Valais"
+    cuisine = "Cuisine de saison"
+    parent = "#organization"

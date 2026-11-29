@@ -39,6 +39,9 @@
 {{- $personFamilyName    := partial $find (dict "context" $context "var" "personFamilyName") -}}
 {{- $personJobTitle      := partial $find (dict "context" $context "var" "personJobTitle") -}}
 {{- $personImage         := partial $find (dict "context" $context "var" "personImage") -}}
+{{- /* v3.1.0 */ -}}
+{{- $sameAs              := partial $find (dict "context" $context "var" "sameAs") -}}
+{{- $persons             := partial $find (dict "context" $context "var" "persons") -}}
 
 {{- return dict
   "social_facebook"      $social_facebook
@@ -73,4 +76,6 @@
   "personFamilyName"     $personFamilyName
   "personJobTitle"       $personJobTitle
   "personImage"          $personImage
+  "sameAs"               $sameAs
+  "persons"              $persons
 -}}

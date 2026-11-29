@@ -5,7 +5,7 @@
   "@id" (printf "%s#website" site.Home.Permalink)
   "url" site.Home.Permalink
   "name" site.Title
-  "inLanguage" $context.Language.Lang
+  "inLanguage" (partial "seo_language.html" $context)
 -}}
 {{- $sameAs := partial "seo_social_links.html" $seo -}}
 {{- with $sameAs }}{{ $website = merge $website (dict "sameAs" .) }}{{ end -}}

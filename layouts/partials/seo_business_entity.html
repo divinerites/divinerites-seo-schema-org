@@ -13,9 +13,12 @@
   "description" $businessDescription
 -}}
 
-{{- $imageURL := partial "seo_primary_image.html" (dict "context" $context "images" $seo.image) -}}
+{{- $imageURL := partial "seo_image_object.html" (dict "context" $context "images" $seo.image) -}}
 {{- with $imageURL }}{{ $entity = merge $entity (dict "image" . "photo" .) }}{{ end -}}
 {{- with $seo.logo -}}
+  {{- if eq (lower (path.Ext (printf "%v" .))) ".svg" -}}
+    {{- warnf "seo-schema-org: le logo %q est un SVG ; Google demande un logo matriciel (PNG, JPG, WebP) d'au moins 112 px" . -}}
+  {{- end -}}
   {{- with resources.Get . }}{{ $entity = merge $entity (dict "logo" (. | fingerprint "md5").Permalink) }}{{ end -}}
 {{- end -}}
 
@@ -66,5 +69,48 @@
   ) -}}
 {{- end -}}
 {{- with $openingHours }}{{ $entity = merge $entity (dict "openingHoursSpecification" .) }}{{ end -}}
-{{- if or $seo.personName $seo.personGivenName $seo.personFamilyName }}{{ $entity = merge $entity (dict "employee" (dict "@id" (printf "%s#person" site.Home.Permalink))) }}{{ end -}}
+{{- if or $seo.personName $seo.personGivenName $seo.personFamilyName $seo.persons }}{{ $entity = merge $entity (dict "employee" (dict "@id" (printf "%s#person" (partial "seo_entity_base.html" .)))) }}{{ end -}}
+
+{{- /* v3.1.0 : champs d'organisation, seulement pour l'entité principale (Organization, LocalBusiness). */ -}}
+{{- if .orgFields -}}
+  {{- $org := partialCached "seo_common_vars_org.html" $context "seo_common_vars_org" $context.Language -}}
+  {{- range $prop := slice "legalName" "alternateName" "vatID" "taxID" "foundingDate" "hasMap" "email" "slogan" -}}
+    {{- with index $org $prop }}{{ $entity = merge $entity (dict $prop .) }}{{ end -}}
+  {{- end -}}
+  {{- with $org.identifier -}}
+    {{- $id := . -}}
+    {{- with $org.identifierPropertyID }}{{ $id = dict "@type" "PropertyValue" "propertyID" . "value" $id }}{{ end -}}
+    {{- $entity = merge $entity (dict "identifier" $id) -}}
+  {{- end -}}
+  {{- with $org.areaServed -}}
+    {{- $areas := slice -}}
+    {{- range partial "seo_normalize_slice.html" . -}}
+      {{- if reflect.IsMap . }}{{ $areas = $areas | append . }}{{ else }}{{ $areas = $areas | append (dict "@type" ($org.areaServedType | default "Place") "name" .) }}{{ end -}}
+    {{- end -}}
+    {{- $entity = merge $entity (dict "areaServed" (cond (eq (len $areas) 1) (index $areas 0) $areas)) -}}
+  {{- end -}}
+  {{- if or $org.contactTelephone $org.contactUrl -}}
+    {{- $cp := dict "@type" "ContactPoint" "contactType" ($org.contactType | default "customer service") -}}
+    {{- with $org.contactTelephone }}{{ $cp = merge $cp (dict "telephone" .) }}{{ end -}}
+    {{- with $org.contactUrl }}{{ $cp = merge $cp (dict "url" (absURL .)) }}{{ end -}}
+    {{- with $org.contactLanguage }}{{ $cp = merge $cp (dict "availableLanguage" .) }}{{ end -}}
+    {{- $entity = merge $entity (dict "contactPoint" $cp) -}}
+  {{- end -}}
+  {{- with partial "seo_ref.html" $org.parentOrganization }}{{ $entity = merge $entity (dict "parentOrganization" .) }}{{ end -}}
+  {{- range $prop := slice "subOrganization" "department" -}}
+    {{- $refs := slice -}}
+    {{- range partial "seo_normalize_slice.html" (index $org $prop) }}{{ with partial "seo_ref.html" . }}{{ $refs = $refs | append . }}{{ end }}{{ end -}}
+    {{- with $refs }}{{ $entity = merge $entity (dict $prop (cond (eq (len .) 1) (index . 0) .)) }}{{ end -}}
+  {{- end -}}
+  {{- if $org.foundersFromPersons -}}
+    {{- $n := len (partial "seo_normalize_slice.html" $seo.persons) -}}
+    {{- if gt $n 0 -}}
+      {{- $refs := slice -}}
+      {{- range $i := seq $n -}}
+        {{- $refs = $refs | append (dict "@id" (printf "%s#person%s" (partial "seo_entity_base.html" .) (cond (eq $i 1) "" (printf "-%d" $i)))) -}}
+      {{- end -}}
+      {{- $entity = merge $entity (dict "founder" $refs) -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 {{- return $entity -}}
