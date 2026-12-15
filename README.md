@@ -416,4 +416,4 @@ Specific fields:
 
 ## Credits
 
-- Copyright © 2020-2026, Didier Georgieff divinerites@gmail.com
+- Copyright © 2020-2026, Divinerites
